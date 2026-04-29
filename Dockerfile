@@ -33,7 +33,7 @@ COPY --chown=user:user config.yaml ./
 COPY --chown=user:user dashboard ./dashboard
 COPY --chown=user:user tests ./tests
 COPY --chown=user:user data ./data
-COPY --chown=user:user artifacts ./artifacts
+RUN mkdir -p artifacts && chown user:user artifacts
 COPY --chown=user:user run_hf.sh ./run_hf.sh
 
 # Make start script executable
