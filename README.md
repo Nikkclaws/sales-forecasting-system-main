@@ -1,3 +1,12 @@
+---
+title: SalesForecasting
+emoji: 📊
+colorFrom: blue
+colorTo: green
+sdk: docker
+pinned: false
+license: mit
+---
 # Sales Forecasting System
 
 Production-grade time series forecasting pipeline that produces an **8-week per-state weekly sales forecast** with confidence intervals. The system trains and benchmarks five model families (ARIMA, SARIMA, Prophet, XGBoost+Optuna, PyTorch LSTM), selects the top performers per state via walk-forward cross-validation, ensembles them with dynamic weights, explains the XGBoost driver via SHAP, monitors drift, and serves everything through a FastAPI service plus an interactive Streamlit dashboard.
