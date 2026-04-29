@@ -4,8 +4,6 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Hugging Face Spaces require running as a non-root user (UID 1000)
-RUN useradd -m -u 1000 user
 WORKDIR /app
 
 # System deps for prophet, statsmodels, lightgbm-style builds, matplotlib.
@@ -19,30 +17,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Set up permissions for the user
-RUN chown -R user:user /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY config.yaml ./
+COPY dashboard ./dashboard
+COPY tests ./tests
+COPY data ./data
 
-# Switch to the user
-USER user
-ENV PATH="/home/user/.local/bin:${PATH}"
-
-# Copy codebase with correct ownership
-COPY --chown=user:user pyproject.toml README.md ./
-COPY --chown=user:user src ./src
-COPY --chown=user:user config.yaml ./
-COPY --chown=user:user dashboard ./dashboard
-COPY --chown=user:user tests ./tests
-COPY --chown=user:user data ./data
-RUN mkdir -p artifacts && chown user:user artifacts
-COPY --chown=user:user run_hf.sh ./run_hf.sh
-
-# Make start script executable
-RUN chmod +x run_hf.sh
-
-# Install python dependencies
 RUN pip install --upgrade pip && pip install -e .
 
-# Expose Hugging Face default port
-EXPOSE 7860
+EXPOSE 8000 8501
 
-CMD ["./run_hf.sh"]
+CMD ["uvicorn", "sales_forecast.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

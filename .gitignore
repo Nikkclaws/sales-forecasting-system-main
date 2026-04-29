@@ -9,9 +9,9 @@ __pycache__/
 build/
 dist/
 .venv/
-.venv312/
 venv/
 env/
+.venv312/
 
 # Editors
 .vscode/
@@ -36,9 +36,6 @@ htmlcov/
 artifacts/
 logs/
 *.joblib
-*.log
-*.xlsx
-scratch/
 
 # Environment
 .env

@@ -103,8 +103,8 @@ with st.sidebar:
 
 # ----- Main tabs ---------------------------------------------------------
 
-tab_forecast, tab_breakdown, tab_backtest, tab_holiday, tab_metrics = st.tabs(
-    ["Forecast", "Member breakdown", "Walk-forward backtest", "Holiday impact", "Model metrics"]
+tab_forecast, tab_breakdown, tab_backtest, tab_holiday, tab_metrics, tab_leaderboard = st.tabs(
+    ["Forecast", "Member breakdown", "Walk-forward backtest", "Holiday impact", "Model metrics", "Model comparison"]
 )
 
 with tab_forecast:
@@ -183,6 +183,43 @@ with tab_backtest:
             tbl = pd.DataFrame(agg).T
             st.dataframe(tbl.style.format("{:.3f}"), use_container_width=True)
 
+        st.markdown("---")
+        st.subheader("📊 Model Accuracy Comparison")
+        if agg:
+            # Prepare data for plotting
+            metrics_df = pd.DataFrame(agg).T.reset_index().rename(columns={"index": "model"})
+            
+            # Row 1: MAE and RMSE
+            c1, c2 = st.columns(2)
+            with c1:
+                fig_mae = px.bar(metrics_df, x="model", y="mae", title="Mean Absolute Error (MAE)", 
+                                 color="model", text_auto=".3s", height=300)
+                fig_mae.update_layout(showlegend=False, margin=dict(l=10, r=10, t=40, b=10))
+                st.plotly_chart(fig_mae, use_container_width=True)
+            with c2:
+                fig_rmse = px.bar(metrics_df, x="model", y="rmse", title="Root Mean Squared Error (RMSE)", 
+                                  color="model", text_auto=".3s", height=300)
+                fig_rmse.update_layout(showlegend=False, margin=dict(l=10, r=10, t=40, b=10))
+                st.plotly_chart(fig_rmse, use_container_width=True)
+            
+            # Row 2: MAPE and Scorecard
+            c3, c4 = st.columns(2)
+            with c3:
+                fig_mape = px.bar(metrics_df, x="model", y="mape", title="Mean Absolute Percentage Error (MAPE)", 
+                                  color="model", text_auto=".2f", height=300)
+                fig_mape.update_layout(showlegend=False, margin=dict(l=10, r=10, t=40, b=10))
+                st.plotly_chart(fig_mape, use_container_width=True)
+            with c4:
+                st.markdown("#### 📋 Model Scorecard")
+                # Sort by RMSE to find the winner
+                best_model = metrics_df.sort_values("rmse").iloc[0]["model"]
+                for _, row in metrics_df.sort_values("rmse").iterrows():
+                    m_name = row["model"].upper()
+                    winner_tag = "🏆 **WINNER**" if row["model"] == best_model else ""
+                    st.markdown(f"**{m_name}** {winner_tag}")
+                    st.markdown(f"MAE {row['mae']:,.0f} • RMSE {row['rmse']:,.0f} • MAPE {row['mape']:.2f}%")
+                    st.markdown("---")
+
 with tab_holiday:
     st.subheader("Historical holiday-week sales lift")
     h = fetch_holiday(state)
@@ -234,3 +271,43 @@ with tab_metrics:
                 st.plotly_chart(fig, use_container_width=True)
     else:
         st.info("No metrics available yet.")
+
+with tab_leaderboard:
+    st.subheader("Global Model Leaderboard (RMSE)")
+    m = fetch_metrics()
+    if m and m.get("states"):
+        recs = []
+        for entry in m["states"]:
+            for model, vals in entry["aggregate_metrics"].items():
+                recs.append({"state": entry["state"], "model": model, "rmse": vals["rmse"]})
+        df_long = pd.DataFrame(recs)
+        if not df_long.empty:
+            df_pivot = df_long.pivot(index="state", columns="model", values="rmse")
+            st.markdown("Comparing RMSE across all states. **Lower is better.**")
+            st.dataframe(
+                df_pivot.style.highlight_min(axis=1, color="#2ecc71").format("{:,.0f}"),
+                use_container_width=True
+            )
+
+            st.markdown("### Model Performance Distribution")
+            fig = px.box(df_long, x="model", y="rmse", color="model", points="all", height=400)
+            st.plotly_chart(fig, use_container_width=True)
+
+            # Winner frequency
+            winners = df_pivot.idxmin(axis=1).value_counts().reset_index()
+            winners.columns = ["model", "win_count"]
+            st.markdown("### Model 'Win' Frequency")
+            st.write("Number of states where each model achieved the lowest RMSE:")
+            col_pie, col_tbl = st.columns([1, 1])
+            with col_pie:
+                fig2 = px.pie(winners, names="model", values="win_count", hole=0.4)
+                st.plotly_chart(fig2, use_container_width=True)
+            with col_tbl:
+                st.markdown("**Winning Model per State**")
+                win_map = df_pivot.idxmin(axis=1).reset_index()
+                win_map.columns = ["State", "Best Model"]
+                st.dataframe(win_map, use_container_width=True, height=300)
+        else:
+            st.info("No comparison data available.")
+    else:
+        st.info("No trained models found in the current registry.")

@@ -57,8 +57,8 @@ cv:
   initial_train_weeks: 104   # 2 years
   horizon: 8                 # forecast horizon (weeks)
   step: 8                    # walk-forward step
-  max_folds: 6
-  min_validation_folds: 3
+  max_folds: 4
+  min_validation_folds: 2
 
 models:
   enabled: [arima, sarima, prophet, xgboost, lstm]
@@ -79,15 +79,15 @@ models:
     interval_width: 0.9
     holidays_country: US
   xgboost:
-    optuna_trials: 30
-    optuna_timeout_seconds: 600
-    early_stopping_rounds: 50
+    optuna_trials: 10
+    optuna_timeout_seconds: 120
+    early_stopping_rounds: 30
     base_params:
       objective: reg:squarederror
       tree_method: hist
-      device: cuda
+      device: cpu
       eval_metric: rmse
-      n_estimators: 1000
+      n_estimators: 600
   lstm:
     sequence_length: 26
     horizon: 8
@@ -95,9 +95,9 @@ models:
     num_layers: 2
     dropout: 0.2
     batch_size: 32
-    epochs: 80
+    epochs: 40
     learning_rate: 0.001
-    patience: 10
+    patience: 8
 
 ensemble:
   top_k: 2
